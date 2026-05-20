@@ -7,7 +7,7 @@ import Html.Attributes exposing (..)
 import String exposing (..)
 import Maybe exposing (..)
 import List exposing (..)
-import Tuple
+import Char exposing (isDigit)
 
 type alias Model =
     {currentMode: String, values: List String}
@@ -34,6 +34,17 @@ updateAt idx new_value step state =
         next = Tuple.second step
     in
     if idx == next_idx then state ++ [new_value] else state ++ [next]
+    
+fixHelper: Char -> Maybe Char
+fixHelper ch = 
+    if (isDigit ch) == True then Just ch else Nothing
+
+fix: String -> String
+fix input = 
+    let 
+        converted = List.filterMap fixHelper (toList input)    
+    in
+        fromList converted
         
         
 update : Msg -> Model -> Model
@@ -50,8 +61,11 @@ update msg model =
                  List.foldl (removeAt idx) [] (List.indexedMap Tuple.pair model.values)}
         
         UpdateValue idx newValue ->
+            let 
+                fixed = fix newValue
+            in
              {model | values = 
-                 List.foldl (updateAt idx newValue) [] (List.indexedMap Tuple.pair model.values)}
+                 List.foldl (updateAt idx fixed) [] (List.indexedMap Tuple.pair model.values)}
 
 view : Model -> Html Msg
 view model =
@@ -68,11 +82,11 @@ view model =
     ] 
     
 convert: Int -> String -> Html Msg
-convert idx value = 
+convert idx currentVal = 
     div [
         style "padding" "5px"
     ] [
-        input [onInput (UpdateValue idx)] [text "Enter Number Here"],
+        input [value currentVal, onInput (UpdateValue idx)] [text "Enter Number Here"],
         button [onClick (RemoveValue idx)] [text "Remove"] 
     ]
     
@@ -87,8 +101,8 @@ result mode values =
             else if mode == "-" then 
                 List.foldr (-) 0 new_values
             else if mode == "*" then 
-                List.foldr (*) 0 new_values
-            else List.foldr (//) 0 new_values
+                List.foldr (*) 1 new_values
+            else List.foldr (//) 1 new_values
     in
     String.fromInt value
     
